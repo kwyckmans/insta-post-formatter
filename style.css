@@ -1,0 +1,155 @@
+:root {
+  --color-primary: #1FB25A;
+  --color-accent: #EE2E24;
+  --color-text: #222222;
+  --color-muted: #7A7A7A;
+  --color-border: #E1E1E1;
+  --color-bg: #F5F6F7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Open Sans", Arial, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.app-header {
+  padding: 24px 32px 8px;
+}
+
+.app-header h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.app-subtitle {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.app-layout {
+  display: flex;
+  gap: 24px;
+  padding: 16px 32px 40px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.panel {
+  background: #FFFFFF;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.form-panel {
+  flex: 1 1 380px;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.field-optional {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.field input,
+.field textarea {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.validation-message {
+  font-size: 13px;
+  min-height: 18px;
+  border-radius: 8px;
+}
+
+.validation-message.warning {
+  color: #8A5A00;
+  background: #FFF6E5;
+  padding: 10px 12px;
+}
+
+.validation-message.error {
+  color: #B00020;
+  background: #FDEAEA;
+  padding: 10px 12px;
+}
+
+#download-btn {
+  align-self: flex-start;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#download-btn:disabled {
+  background: #B9BEC1;
+  cursor: not-allowed;
+}
+
+.preview-panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.canvas-wrapper {
+  width: min(420px, 80vw);
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+#post-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.preview-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
