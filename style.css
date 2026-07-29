@@ -1,10 +1,11 @@
 :root {
   --color-primary: #1FB25A;
   --color-accent: #EE2E24;
-  --color-text: #222222;
-  --color-muted: #7A7A7A;
-  --color-border: #E1E1E1;
-  --color-bg: #F5F6F7;
+  --color-ink: #16241B;
+  --color-muted: #5B6B60;
+  --color-border: #D9E0DA;
+  --color-bg: #EEF2ED;
+  --color-marker-idle: #C7D1C6;
 }
 
 * {
@@ -15,17 +16,32 @@ body {
   margin: 0;
   font-family: "Open Sans", Arial, sans-serif;
   background: var(--color-bg);
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 .app-header {
   padding: 24px 32px 8px;
 }
 
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  background: var(--color-primary);
+  clip-path: polygon(0% 50%, 34% 0%, 100% 0%, 100% 100%, 34% 100%);
+}
+
 .app-header h1 {
-  margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
+  margin: 0 0 2px;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .app-subtitle {
@@ -37,7 +53,7 @@ body {
 .app-layout {
   display: flex;
   gap: 24px;
-  padding: 16px 32px 40px;
+  padding: 12px 32px 40px;
   align-items: flex-start;
   flex-wrap: wrap;
 }
@@ -45,8 +61,42 @@ body {
 .panel {
   background: #FFFFFF;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 20px;
+  border-top: 3px solid var(--color-primary);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.panel-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-marker {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-marker-idle);
+  clip-path: polygon(0% 50%, 32% 0%, 100% 0%, 100% 100%, 32% 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color 0.2s ease;
+}
+
+.step-marker.is-ready {
+  background: var(--color-primary);
+}
+
+.step-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
 .form-panel {
@@ -54,7 +104,7 @@ body {
   max-width: 480px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .field {
@@ -81,6 +131,7 @@ body {
   border: 1px solid var(--color-border);
   border-radius: 8px;
   resize: vertical;
+  color: var(--color-ink);
 }
 
 .field input:focus,
@@ -120,8 +171,15 @@ body {
   cursor: pointer;
 }
 
+#download-btn:focus-visible,
+.carousel-arrow:focus-visible,
+.carousel-dot:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 #download-btn:disabled {
-  background: #B9BEC1;
+  background: #B9C2BB;
   cursor: not-allowed;
 }
 
@@ -130,7 +188,11 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
+}
+
+.preview-panel .panel-step {
+  align-self: flex-start;
 }
 
 .canvas-wrapper {
@@ -139,7 +201,7 @@ body {
   border: 1px solid var(--color-border);
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(22, 36, 27, 0.08);
 }
 
 .carousel-nav {
@@ -159,7 +221,7 @@ body {
   border: 1px solid var(--color-border);
   border-radius: 50%;
   background: #FFFFFF;
-  color: var(--color-text);
+  color: var(--color-ink);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -203,4 +265,10 @@ body {
   margin: 0;
   font-size: 12px;
   color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-marker {
+    transition: none;
+  }
 }

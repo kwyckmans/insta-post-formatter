@@ -11,12 +11,22 @@
 </head>
 <body>
 <header class="app-header">
-  <h1>Instagram-post: raadsvragen</h1>
-  <p class="app-subtitle">Vul de tekst in, controleer de preview en download de afbeelding.</p>
+  <div class="app-header-inner">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <h1>Raadsvragen-post</h1>
+      <p class="app-subtitle">Stap 1: vul de inhoud in. Stap 2: controleer en download.</p>
+    </div>
+  </div>
 </header>
 
 <main class="app-layout">
   <section class="panel form-panel">
+    <div class="panel-step">
+      <span class="step-marker" id="step-marker-1" aria-hidden="true"></span>
+      <span class="step-label">Stap 1 · Inhoud</span>
+    </div>
+
     <label class="field">
       <span class="field-label">Titel</span>
       <input type="text" id="heading" maxlength="120" value="Dit zijn de vragen die wij deze week stelden">
@@ -38,6 +48,11 @@
   </section>
 
   <section class="panel preview-panel">
+    <div class="panel-step">
+      <span class="step-marker" id="step-marker-2" aria-hidden="true"></span>
+      <span class="step-label">Stap 2 · Voorbeeld &amp; download</span>
+    </div>
+
     <div class="canvas-wrapper">
       <canvas id="post-canvas" width="1080" height="1350"></canvas>
     </div>

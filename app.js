@@ -63,6 +63,8 @@ const carouselNavEl = document.getElementById("carousel-nav");
 const carouselPrevBtn = document.getElementById("carousel-prev");
 const carouselNextBtn = document.getElementById("carousel-next");
 const carouselDotsEl = document.getElementById("carousel-dots");
+const stepMarker1 = document.getElementById("step-marker-1");
+const stepMarker2 = document.getElementById("step-marker-2");
 
 const logoImage = new Image();
 let logoLoaded = false;
@@ -371,14 +373,17 @@ function updateValidation() {
   const hasHeading = activeLayout.heading.length > 0;
   const totalQuestions = pageLayouts.reduce((sum, l) => sum + l.questions.length, 0);
   const hasQuestions = totalQuestions > 0;
+  const contentReady = hasHeading && hasQuestions;
 
   validationEl.className = "validation-message";
   updateDownloadLabel();
+  stepMarker1.classList.toggle("is-ready", contentReady);
 
-  if (!hasHeading || !hasQuestions) {
+  if (!contentReady) {
     validationEl.textContent = !hasHeading ? "Vul een titel in." : "Voeg minstens één vraag toe.";
     validationEl.classList.add("warning");
     downloadBtn.disabled = true;
+    stepMarker2.classList.remove("is-ready");
     return;
   }
 
@@ -390,6 +395,7 @@ function updateValidation() {
         : "De tekst past niet op de afbeelding. Verkort de titel of een vraag, of verwijder een vraag.";
     validationEl.classList.add("error");
     downloadBtn.disabled = true;
+    stepMarker2.classList.remove("is-ready");
     return;
   }
 
@@ -403,6 +409,7 @@ function updateValidation() {
     validationEl.textContent = "";
   }
   downloadBtn.disabled = false;
+  stepMarker2.classList.add("is-ready");
 }
 
 function updateCarouselUI() {

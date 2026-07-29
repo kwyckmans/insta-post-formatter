@@ -1,0 +1,12 @@
+{
+  "name": "insta-post-formatter",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Front-end-only Instagram post generator (static site, no build step)",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath' | { read -r f; case \"$f\" in *.js) bunx eslint . ;; esac; }",
+            "timeout": 30,
+            "statusMessage": "Linting app.js with ESLint..."
+          }
+        ]
+      }
+    ]
+  }
+}
