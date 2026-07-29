@@ -34,13 +34,19 @@ const LINE_HEIGHT_RATIO = 1.32;
 
 // Fixed small-print footer - size stays constant (not affected by autofit)
 // so it stays legible and pinned to the bottom regardless of content length.
+// A small rule above it echoes the header's accent rule.
 const FOOTER_TEXT = "groenlinksaf.nl";
 const FOOTER_SIZE = 26;
 const FOOTER_WEIGHT = 600;
 const FOOTER_GAP_ABOVE = 34;
+const FOOTER_RULE_WIDTH = 60;
+const FOOTER_RULE_HEIGHT = 4;
+const FOOTER_RULE_GAP = 16;
 const FOOTER_LINE_HEIGHT = FOOTER_SIZE * LINE_HEIGHT_RATIO;
 const FOOTER_BASELINE_Y = CANVAS_HEIGHT - MARGIN;
-const CONTENT_BOTTOM_LIMIT = FOOTER_BASELINE_Y - FOOTER_LINE_HEIGHT - FOOTER_GAP_ABOVE;
+const FOOTER_TEXT_TOP_Y = FOOTER_BASELINE_Y - FOOTER_LINE_HEIGHT;
+const FOOTER_RULE_TOP_Y = FOOTER_TEXT_TOP_Y - FOOTER_RULE_GAP - FOOTER_RULE_HEIGHT;
+const CONTENT_BOTTOM_LIMIT = FOOTER_RULE_TOP_Y - FOOTER_GAP_ABOVE;
 
 const MIN_SCALE = 0.62;
 const SCALE_STEP = 0.02;
@@ -53,6 +59,10 @@ const subtitleInput = document.getElementById("subtitle");
 const questionsInput = document.getElementById("questions");
 const validationEl = document.getElementById("validation-message");
 const downloadBtn = document.getElementById("download-btn");
+const carouselNavEl = document.getElementById("carousel-nav");
+const carouselPrevBtn = document.getElementById("carousel-prev");
+const carouselNextBtn = document.getElementById("carousel-next");
+const carouselDotsEl = document.getElementById("carousel-dots");
 
 const logoImage = new Image();
 let logoLoaded = false;
@@ -103,12 +113,11 @@ function getQuestions() {
     .filter(Boolean);
 }
 
-// Computes the full layout at a given scale. Returns null if content
-// overflows the available vertical space at that scale.
-function computeLayout(scale) {
+// Computes the full layout for a given subset of questions at a given scale
+// (a "page" may only hold some of the form's questions once paginated).
+function computeLayout(scale, questions) {
   const heading = headingInput.value.trim();
   const subtitle = subtitleInput.value.trim();
-  const questions = getQuestions();
 
   const contentWidth = CANVAS_WIDTH - MARGIN * 2;
   const logoHeight = logoLoaded ? LOGO_WIDTH / logoAspectRatio : LOGO_FALLBACK_HEIGHT;
@@ -121,8 +130,9 @@ function computeLayout(scale) {
   const gapAfterRule = 30 * scale;
   const gapAfterSubtitle = 40 * scale;
   const questionGap = 26 * scale;
-  const bulletSize = 16 * scale;
-  const bulletTextGap = 26 * scale;
+  const bulletHeight = 18 * scale;
+  const bulletWidth = 26 * scale;
+  const bulletTextGap = bulletWidth + 12 * scale;
   const ruleHeight = Math.max(4, Math.round(6 * scale));
   const ruleWidth = 110 * scale;
 
@@ -149,8 +159,7 @@ function computeLayout(scale) {
     if (i < questionBlocks.length - 1) y += questionGap;
   });
 
-  const bottomLimit = CONTENT_BOTTOM_LIMIT;
-  const fits = y <= bottomLimit;
+  const fits = y <= CONTENT_BOTTOM_LIMIT;
 
   return {
     fits,
@@ -175,25 +184,90 @@ function computeLayout(scale) {
     gapAfterRule,
     gapAfterSubtitle,
     questionGap,
-    bulletSize,
+    bulletWidth,
+    bulletHeight,
     bulletTextGap,
     ruleHeight,
     ruleWidth,
-    totalHeight: y,
-    bottomLimit,
   };
 }
 
-function findBestLayout() {
-  let best = computeLayout(1);
+function findBestLayoutForQuestions(questions) {
+  let best = computeLayout(1, questions);
   if (best.fits) return best;
 
   for (let scale = 1 - SCALE_STEP; scale >= MIN_SCALE; scale -= SCALE_STEP) {
-    const layout = computeLayout(scale);
+    const layout = computeLayout(scale, questions);
     best = layout;
     if (layout.fits) return layout;
   }
   return best; // still overflowing at MIN_SCALE
+}
+
+// Splits questions across the minimum number of images needed to fit at full
+// size, then rebalances that count evenly (rather than greedily filling each
+// image and dumping the remainder) so no page ends up looking sparse.
+function paginateQuestions(allQuestions) {
+  if (computeLayout(1, allQuestions).fits) {
+    return [allQuestions];
+  }
+
+  let pageCount = 0;
+  let i = 0;
+  while (i < allQuestions.length) {
+    let page = [];
+    while (i < allQuestions.length) {
+      const candidate = page.concat([allQuestions[i]]);
+      // A page always accepts at least one question, even if it alone
+      // doesn't fit at full scale - the per-page autofit fallback in
+      // findBestLayoutForQuestions handles shrinking it afterwards.
+      if (page.length === 0 || computeLayout(1, candidate).fits) {
+        page = candidate;
+        i++;
+      } else {
+        break;
+      }
+    }
+    pageCount++;
+  }
+
+  const pageTotal = Math.max(pageCount, 1);
+  const base = Math.floor(allQuestions.length / pageTotal);
+  const remainder = allQuestions.length % pageTotal;
+
+  const pages = [];
+  let index = 0;
+  for (let p = 0; p < pageTotal; p++) {
+    const count = base + (p < remainder ? 1 : 0);
+    pages.push(allQuestions.slice(index, index + count));
+    index += count;
+  }
+  return pages;
+}
+
+function buildPageLayouts(allQuestions) {
+  const pages = paginateQuestions(allQuestions);
+  return pages.map((subset, pageIndex) => {
+    const layout = findBestLayoutForQuestions(subset);
+    layout.pageIndex = pageIndex;
+    layout.totalPages = pages.length;
+    return layout;
+  });
+}
+
+// Blocky left-pointing pennant, matching the arrow shape in the party logo.
+// (x, y) is the top-left of the bounding box; the point sits at the vertical
+// center of the left edge.
+function drawArrowBullet(x, y, width, height) {
+  const notch = width * 0.42;
+  ctx.beginPath();
+  ctx.moveTo(x, y + height / 2);
+  ctx.lineTo(x + notch, y);
+  ctx.lineTo(x + width, y);
+  ctx.lineTo(x + width, y + height);
+  ctx.lineTo(x + notch, y + height);
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawLogo(layout) {
@@ -220,6 +294,14 @@ function draw(layout) {
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
   drawLogo(layout);
+
+  if (layout.totalPages > 1) {
+    ctx.fillStyle = COLOR_MUTED;
+    ctx.font = font(700, 28);
+    ctx.textAlign = "right";
+    ctx.fillText(`${layout.pageIndex + 1}/${layout.totalPages}`, CANVAS_WIDTH - MARGIN, MARGIN + 28);
+    ctx.textAlign = "left";
+  }
 
   let y = MARGIN + layout.logoHeight + layout.gapAfterLogo;
 
@@ -255,8 +337,8 @@ function draw(layout) {
     const textCenterY = firstLineBaseline - (ascent - descent) / 2;
 
     ctx.fillStyle = COLOR_PRIMARY;
-    const bulletY = textCenterY - layout.bulletSize / 2;
-    ctx.fillRect(MARGIN, bulletY, layout.bulletSize, layout.bulletSize);
+    const bulletY = textCenterY - layout.bulletHeight / 2;
+    drawArrowBullet(MARGIN, bulletY, layout.bulletWidth, layout.bulletHeight);
 
     ctx.fillStyle = COLOR_TEXT;
     for (const line of lines) {
@@ -266,6 +348,9 @@ function draw(layout) {
     if (i < layout.questionBlocks.length - 1) y += layout.questionGap;
   });
 
+  ctx.fillStyle = COLOR_ACCENT;
+  ctx.fillRect(CANVAS_WIDTH / 2 - FOOTER_RULE_WIDTH / 2, FOOTER_RULE_TOP_Y, FOOTER_RULE_WIDTH, FOOTER_RULE_HEIGHT);
+
   ctx.fillStyle = COLOR_MUTED;
   ctx.font = font(FOOTER_WEIGHT, FOOTER_SIZE);
   ctx.textAlign = "center";
@@ -273,46 +358,91 @@ function draw(layout) {
   ctx.textAlign = "left";
 }
 
-function updateValidation(layout) {
-  const hasQuestions = layout.questions.length > 0;
-  const hasHeading = layout.heading.length > 0;
+let pageLayouts = [];
+let currentPage = 0;
+
+function updateDownloadLabel() {
+  downloadBtn.textContent =
+    pageLayouts.length > 1 ? `Download alle ${pageLayouts.length} afbeeldingen` : "Download afbeelding";
+}
+
+function updateValidation() {
+  const activeLayout = pageLayouts[currentPage];
+  const hasHeading = activeLayout.heading.length > 0;
+  const totalQuestions = pageLayouts.reduce((sum, l) => sum + l.questions.length, 0);
+  const hasQuestions = totalQuestions > 0;
 
   validationEl.className = "validation-message";
+  updateDownloadLabel();
 
   if (!hasHeading || !hasQuestions) {
-    validationEl.textContent = !hasHeading
-      ? "Vul een titel in."
-      : "Voeg minstens één vraag toe.";
+    validationEl.textContent = !hasHeading ? "Vul een titel in." : "Voeg minstens één vraag toe.";
     validationEl.classList.add("warning");
     downloadBtn.disabled = true;
-    return false;
+    return;
   }
 
-  if (!layout.fits) {
+  const brokenPageIndex = pageLayouts.findIndex((l) => !l.fits);
+  if (brokenPageIndex !== -1) {
     validationEl.textContent =
-      "De tekst past niet op de afbeelding. Verkort de titel of een vraag, of verwijder een vraag.";
+      pageLayouts.length > 1
+        ? `Afbeelding ${brokenPageIndex + 1} van ${pageLayouts.length} past niet. Verkort een vraag of verwijder er één.`
+        : "De tekst past niet op de afbeelding. Verkort de titel of een vraag, of verwijder een vraag.";
     validationEl.classList.add("error");
     downloadBtn.disabled = true;
-    return false;
+    return;
   }
 
-  if (layout.scale < 1) {
+  if (pageLayouts.length > 1) {
+    validationEl.textContent = `Wordt gesplitst over ${pageLayouts.length} afbeeldingen.`;
+    validationEl.classList.add("warning");
+  } else if (activeLayout.scale < 1) {
     validationEl.textContent = "Tekst is automatisch verkleind zodat alles past.";
     validationEl.classList.add("warning");
   } else {
     validationEl.textContent = "";
   }
   downloadBtn.disabled = false;
-  return true;
+}
+
+function updateCarouselUI() {
+  const totalPages = pageLayouts.length;
+  carouselNavEl.hidden = totalPages <= 1;
+  if (totalPages <= 1) return;
+
+  carouselPrevBtn.disabled = currentPage === 0;
+  carouselNextBtn.disabled = currentPage === totalPages - 1;
+
+  carouselDotsEl.innerHTML = "";
+  for (let i = 0; i < totalPages; i++) {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "carousel-dot" + (i === currentPage ? " active" : "");
+    dot.setAttribute("aria-label", `Ga naar afbeelding ${i + 1}`);
+    dot.addEventListener("click", () => goToPage(i));
+    carouselDotsEl.appendChild(dot);
+  }
+}
+
+function goToPage(index) {
+  if (index < 0 || index >= pageLayouts.length) return;
+  currentPage = index;
+  draw(pageLayouts[currentPage]);
+  updateValidation();
+  updateCarouselUI();
 }
 
 let renderTimer = null;
 function render() {
   clearTimeout(renderTimer);
   renderTimer = setTimeout(() => {
-    const layout = findBestLayout();
-    draw(layout);
-    updateValidation(layout);
+    const allQuestions = getQuestions();
+    pageLayouts = buildPageLayouts(allQuestions);
+    currentPage = Math.min(currentPage, pageLayouts.length - 1);
+    if (currentPage < 0) currentPage = 0;
+    draw(pageLayouts[currentPage]);
+    updateValidation();
+    updateCarouselUI();
   }, 120);
 }
 
@@ -329,27 +459,51 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function downloadImage() {
-  const subtitle = subtitleInput.value.trim();
-  const namePart = subtitle ? slugify(subtitle) : todayISO();
-  const filename = `raadsvragen-${namePart || todayISO()}.png`;
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }, "image/png");
+function downloadCanvasAsPng(filename) {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        resolve();
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      resolve();
+    }, "image/png");
+  });
+}
+
+async function downloadAll() {
+  const subtitle = subtitleInput.value.trim();
+  const namePart = slugify(subtitle) || todayISO();
+  const total = pageLayouts.length;
+
+  for (let i = 0; i < total; i++) {
+    draw(pageLayouts[i]);
+    const filename =
+      total > 1 ? `raadsvragen-${namePart}-${i + 1}-van-${total}.png` : `raadsvragen-${namePart}.png`;
+    await downloadCanvasAsPng(filename);
+    if (i < total - 1) await sleep(350);
+  }
+
+  draw(pageLayouts[currentPage]);
 }
 
 [headingInput, subtitleInput, questionsInput].forEach((el) => {
   el.addEventListener("input", render);
 });
-downloadBtn.addEventListener("click", downloadImage);
+downloadBtn.addEventListener("click", downloadAll);
+carouselPrevBtn.addEventListener("click", () => goToPage(currentPage - 1));
+carouselNextBtn.addEventListener("click", () => goToPage(currentPage + 1));
 
 waitForFonts().then(render);
